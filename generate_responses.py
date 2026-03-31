@@ -31,6 +31,9 @@ def generate_response(
     max_tokens: int,
     api_key: str | None,
     seed: int | None,
+    top_k: int | None = None,
+    top_p: float | None = None,
+    enable_thinking: bool = True,
 ) -> str:
     """Generate a response from the API."""
     headers = {"Content-Type": "application/json"}
@@ -42,9 +45,14 @@ def generate_response(
         "messages": [{"role": "user", "content": prompt}],
         "temperature": temperature,
         "max_tokens": max_tokens,
+        "chat_template_kwargs": {"enable_thinking": enable_thinking},
     }
     if seed is not None:
         payload["seed"] = seed
+    if top_k is not None:
+        payload["top_k"] = top_k
+    if top_p is not None:
+        payload["top_p"] = top_p
 
     response = client.post(
         f"{api_base.rstrip('/')}/chat/completions",
@@ -117,6 +125,24 @@ def main():
         action="store_true",
         help="Resume from existing output file",
     )
+    parser.add_argument(
+        "--top-k",
+        type=int,
+        default=None,
+        help="Top-k sampling parameter",
+    )
+    parser.add_argument(
+        "--top-p",
+        type=float,
+        default=None,
+        help="Top-p (nucleus) sampling parameter",
+    )
+    parser.add_argument(
+        "--enable-thinking",
+        type=lambda x: x.lower() == "true",
+        default=True,
+        help="Enable thinking mode (true/false)",
+    )
 
     args = parser.parse_args()
 
@@ -168,6 +194,9 @@ def main():
                     args.max_tokens,
                     args.api_key,
                     args.seed,
+                    args.top_k,
+                    args.top_p,
+                    args.enable_thinking,
                 ): p
                 for p in remaining
             }
